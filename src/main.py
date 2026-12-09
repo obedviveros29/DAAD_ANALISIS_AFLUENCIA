@@ -1,22 +1,25 @@
 import os
+from pathlib import Path
 from scrapy.crawler import CrawlerProcess
 from model import AfluenciaModel
 from processor import DataProcessor
 from scraper import MetroEstacionesSpider
 from visualizer import Visualizer
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 
 class AnalyticsPipeline:
     def __init__(
         self,
-        ruta_afluencia="data/afluenciastc_simple_10_2026.csv",
-        ruta_meta="data/estaciones_meta.csv",
+        ruta_afluencia=None,
+        ruta_meta=None,
     ):
-        self.ruta_afluencia = ruta_afluencia
-        self.ruta_meta = ruta_meta
-        self.processor = DataProcessor(ruta_afluencia, ruta_meta)
+        self.ruta_afluencia = str(ruta_afluencia or (BASE_DIR / "data" / "afluenciastc_simple_10_2026.csv"))
+        self.ruta_meta = str(ruta_meta or (BASE_DIR / "data" / "estaciones_meta.csv"))
+        self.processor = DataProcessor(self.ruta_afluencia, self.ruta_meta)
         self.model = AfluenciaModel()
-        self.visualizer = Visualizer()
+        self.visualizer = Visualizer(directorio_salida=str(BASE_DIR / "capturas"))
 
     def ejecutar_scraping(self, forzar=False):
         if forzar or not os.path.exists(self.ruta_meta):

@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from OpenSSL import SSL
 import scrapy
 from scrapy.core.downloader.contextfactory import BrowserLikeContextFactory
+from pathlib import Path
 
 
 class GovMxContextFactory(BrowserLikeContextFactory):
@@ -37,7 +38,7 @@ class MetroEstacionesSpider(scrapy.Spider):
         "RETRY_ENABLED": True,
         "RETRY_TIMES": 3,
         "LOG_LEVEL": "ERROR",
-        "DOWNLOADER_CLIENTCONTEXTFACTORY": "src.scraper.GovMxContextFactory",
+        "DOWNLOADER_CLIENTCONTEXTFACTORY": f"{__name__}.GovMxContextFactory",
     }
 
     def __init__(self, *args, **kwargs):
@@ -73,13 +74,11 @@ class MetroEstacionesSpider(scrapy.Spider):
             self.estaciones_lineas[estacion].add(nombre_linea)
 
     def closed(self, reason):
-        os.makedirs("data", exist_ok=True)
-        ruta = "data/estaciones_meta.csv"
+        base_dir = Path(__file__).resolve().parent.parent
+        data_dir = base_dir / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        ruta = data_dir / "estaciones_meta.csv"
         with open(ruta, "w", encoding="utf-8", newline="") as archivo:
-            escritor = csv.DictWriter(
-                archivo,
-                fieldnames=["estacion", "num_lineas", "es_transbordo", "lineas"],
-            )
             escritor.writeheader()
             for estacion, lineas in sorted(self.estaciones_lineas.items()):
                 num = len(lineas)
